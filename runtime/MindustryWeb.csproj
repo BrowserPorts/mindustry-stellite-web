@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <CompressionEnabled>false</CompressionEnabled>
+    <PublishTrimmed>false</PublishTrimmed>
+    <WasmEnableWebcil>false</WasmEnableWebcil>
+    <WasmBuildNative>true</WasmBuildNative>
+    <WasmEnableThreads>true</WasmEnableThreads>
+    <WasmEnableSIMD>true</WasmEnableSIMD>
+    <WasmEnableExceptionHandling>true</WasmEnableExceptionHandling>
+    <WasmRunWasmOpt>false</WasmRunWasmOpt>
+    <SuspensionMode Condition="'$(SuspensionMode)' == ''">jspi</SuspensionMode>
+    <WasmEnableJSPI Condition="'$(SuspensionMode)' == 'jspi'">true</WasmEnableJSPI>
+    <WasmEnableJSPI Condition="'$(SuspensionMode)' == 'asyncify'">false</WasmEnableJSPI>
+    <EmccLinkOptimizationFlag>-O1</EmccLinkOptimizationFlag>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <EmccEnvironment>web,worker</EmccEnvironment>
+    <SdkRoot>$(MSBuildProjectDirectory)/../.build/sdk</SdkRoot>
+    <BuildRoot>$(MSBuildProjectDirectory)/../.build</BuildRoot>
+    <MicrosoftNetCoreAppRuntimePackDir Condition="'$(SuspensionMode)' == 'jspi'">$(SdkRoot)/dotnet</MicrosoftNetCoreAppRuntimePackDir>
+    <MicrosoftNetCoreAppRuntimePackDir Condition="'$(SuspensionMode)' == 'asyncify'">$(BuildRoot)/dotnet-asyncify</MicrosoftNetCoreAppRuntimePackDir>
+    <MicrosoftNetCoreAppRuntimePackRidDir>$(MicrosoftNetCoreAppRuntimePackDir)/runtimes/browser-wasm</MicrosoftNetCoreAppRuntimePackRidDir>
+    <WasmAppBuilderTasksAssemblyPath>$(MicrosoftNetCoreAppRuntimePackDir)/tasks/net10.0/WasmAppBuilder.dll</WasmAppBuilderTasksAssemblyPath>
+    <EmsdkRoot>$(SdkRoot)/emsdk</EmsdkRoot>
+    <WasmCachePath>$(EmsdkRoot)/emscripten/cache</WasmCachePath>
+    <EmccExtraLDFlags>-sWASMFS -sMAXIMUM_MEMORY=2147483648 -sSTACK_SIZE=1MB -sDEFAULT_PTHREAD_STACK_SIZE=1MB -sMALLOC=dlmalloc -sSUPPORT_LONGJMP=wasm -Wl,--export=__stack_pointer -lc++</EmccExtraLDFlags>
+    <AsyncifyIndirectCalls>wink_main_run_queue</AsyncifyIndirectCalls>
+    <SuspendingImports>gex_wgpu_jspi_wait,wvk_js_wait,wink_js_yield_frame,emscripten_glfw3_context_jspi_settimeout,emscripten_glfw3_context_jspi_posttask,emscripten_glfw3_context_jspi_sleep,emscripten_glfw3_context_jspi_raf</SuspendingImports>
+    <EmccExtraLDFlags Condition="'$(SuspensionMode)' == 'asyncify'">$(EmccExtraLDFlags) -sASYNCIFY=1 -sASYNCIFY_IGNORE_INDIRECT=1 -sASYNCIFY_ADD=$(AsyncifyIndirectCalls) -sASYNCIFY_STACK_SIZE=262144 -sASYNCIFY_IMPORTS=$(SuspendingImports)</EmccExtraLDFlags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmscriptenEnvVars Include="WASM_ENABLE_JSPI=1" Condition="'$(SuspensionMode)' == 'jspi'" />
+    <EmscriptenEnvVars Include="WASM_ENABLE_JSPI=0" Condition="'$(SuspensionMode)' == 'asyncify'" />
+    <Reference Include="$(SdkRoot)/ikvm/IKVM.*.dll" />
+    <Compile Include="$(BuildRoot)/IkvmPInvoke.cs" Link="IkvmPInvoke.cs" />
+    <Compile Include="$(BuildRoot)/JniSignatures.cs" Link="JniSignatures.cs" />
+    <NativeFileReference Include="$(SdkRoot)/ikvm/lib*.a" />
+    <NativeFileReference Include="host.c" />
+    <NativeFileReference Include="$(SdkRoot)/libglfw3.a" />
+    <NativeFileReference Include="$(SdkRoot)/libwink.a" />
+    <NativeFileReference Include="$(SdkRoot)/libwink_webgpu.a" />
+    <NativeFileReference Include="$(SdkRoot)/libwink_tint.a" />
+    <NativeFileReference Include="$(BuildRoot)/libmindustry-*.a" />
+    <NativeFileReference Include="$(BuildRoot)/libSDL2-mindustry.a" />
+    <LinkerArg Include='--js-library "$(SdkRoot)/lib_emscripten_glfw3.js"' Condition="'$(SuspensionMode)' == 'jspi'" />
+    <LinkerArg Include='--js-library "$(BuildRoot)/asyncify/glfw.js"' Condition="'$(SuspensionMode)' == 'asyncify'" />
+    <LinkerArg Include='--js-library "$(SdkRoot)/wink-js/00-library_webgpu_enum_tables.js"' />
+    <LinkerArg Include='--js-library "$(SdkRoot)/wink-js/01-library_webgpu_generated_struct_info.js"' />
+    <LinkerArg Include='--js-library "$(SdkRoot)/wink-js/02-library_webgpu_generated_sig_info.js"' />
+    <LinkerArg Include='--js-library "$(SdkRoot)/wink-js/03-library_webgpu.js"' />
+    <LinkerArg Include='--js-library "$(SdkRoot)/wink-js/04-library_wink.js"' Condition="'$(SuspensionMode)' == 'jspi'" />
+    <LinkerArg Include='--js-library "$(BuildRoot)/asyncify/wink.js"' Condition="'$(SuspensionMode)' == 'asyncify'" />
+    <NativeFileReference Include="$(BuildRoot)/jdk-statics.c" />
+    <_WasmPInvokeModules Include="/ikvm/bin/libjvm.so;ikvm;host" />
+  </ItemGroup>
+
+  <Target Name="SetRuntimePack" AfterTargets="ResolveFrameworkReferences">
+    <ItemGroup>
+      <ResolvedRuntimePack PackageDirectory="$(MicrosoftNetCoreAppRuntimePackDir)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <MonoAotCrossCompiler Remove="@(MonoAotCrossCompiler)" />
+      <MonoAotCrossCompiler Include="$(MicrosoftNetCoreAppRuntimePackDir)/cross/mono-aot-cross" RuntimeIdentifier="browser-wasm" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="RefreshJniTrampolines" BeforeTargets="_WasmCompileNativeSourceFiles"
+          Inputs="$(_WasmInterpToNativeTablePath)" Outputs="$(_WasmIntermediateOutputPath)runtime.o">
+    <Delete Files="$(_WasmIntermediateOutputPath)runtime.o" />
+  </Target>
+
+  <Target Name="SetEmscripten" DependsOnTargets="_InitializeCommonProperties" BeforeTargets="_SetupEmscripten">
+    <PropertyGroup>
+      <EmscriptenSdkToolsPath>$(EmsdkRoot)</EmscriptenSdkToolsPath>
+      <EmscriptenUpstreamBinPath>$(EmsdkRoot)/bin</EmscriptenUpstreamBinPath>
+      <EmscriptenUpstreamEmscriptenPath>$(EmsdkRoot)/emscripten/</EmscriptenUpstreamEmscriptenPath>
+      <EmscriptenNodeToolsPath>$(EmsdkRoot)/node/</EmscriptenNodeToolsPath>
+      <EmscriptenCacheSdkCacheDir>$(WasmCachePath)</EmscriptenCacheSdkCacheDir>
+      <WasmClang>$(EmscriptenUpstreamEmscriptenPath)emcc</WasmClang>
+    </PropertyGroup>
+    <ItemGroup>
+      <EmscriptenPrependPATH Remove="/usr/share/dotnet/packs/*" />
+      <EmscriptenPrependPATH Include="$(EmsdkRoot);$(EmscriptenUpstreamBinPath);$(EmscriptenUpstreamEmscriptenPath);$(EmscriptenNodeToolsPath)" />
+    </ItemGroup>
+  </Target>
+</Project>
