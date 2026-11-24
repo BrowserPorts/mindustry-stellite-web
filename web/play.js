@@ -1,11 +1,14 @@
 const canvas = document.querySelector("#canvas");
 const launch = document.querySelector("#launch");
-const modes = document.querySelector("#modes");
 const status = document.querySelector("#status");
 const root = new URL(".", location.href);
 
+// Mindustry's touch interface where the device is touch first, by the rule Stellite uses to show its
+// own mobile controls (src/client/layout.ts in the Stellite app): the main pointer is coarse, or the
+// device cannot hover
+const touchFirst = () => matchMedia("(pointer: coarse)").matches || matchMedia("(hover: none)").matches;
+
 async function start(mobile) {
-  modes.hidden = true;
   status.textContent = "Loading Mindustry";
 
   try {
@@ -57,8 +60,6 @@ async function start(mobile) {
     status.textContent = error instanceof Error ? error.message : String(error);
   }
   launch.hidden = false;
-  modes.hidden = false;
 }
 
-document.querySelector("#desktop").addEventListener("click", () => start(false));
-document.querySelector("#touch").addEventListener("click", () => start(true));
+start(touchFirst());

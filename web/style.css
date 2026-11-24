@@ -34,21 +34,3 @@ main {
 
 main[hidden] { display: none; }
 h1, p { margin: 0; }
-#modes[hidden] { display: none; }
-
-#modes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-button {
-  padding: 0.75rem 1rem;
-  min-height: 44px;
-  border: 1px solid #f3b76a;
-  border-radius: 0.25rem;
-  font: inherit;
-  background: #22252b;
-  color: inherit;
-}
