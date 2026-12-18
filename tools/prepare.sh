@@ -51,6 +51,14 @@ if [ ! -d .build/sdk ]; then
     fi
 fi
 
+# The runtime release above pins Emscripten 3.1.56. A shared SDK (MINDUSTRY_IKVM_SDK) that another project has
+# moved to a newer Emscripten or IKVM builds a .NET worker this port's runtime cannot load
+emscripten=$(cat .build/sdk/emsdk/emscripten/emscripten-version.txt)
+if [ "$emscripten" != '"3.1.56"' ]; then
+    echo ".build/sdk has Emscripten $emscripten, and this port needs the pinned 3.1.56 release" >&2
+    exit 1
+fi
+
 if [ ! -d .build/dotnet-asyncify ]; then
     download "$runtime/dotnet-jit$suffix.zip" .build/downloads/dotnet-asyncify.zip
     unzip -qo .build/downloads/dotnet-asyncify.zip -d .build/dotnet-asyncify.unpack
