@@ -14,6 +14,7 @@ void mindustry_gl_swap_window(SDL_Window *window);
 void mindustry_gl_get_drawable_size(SDL_Window *window, int *width, int *height);
 SDL_bool mindustry_gl_extension_supported(const char *name);
 void *mindustry_gl_get_proc_address(const char *name);
+void mindustry_open_url(const char *url);
 
 #ifdef __cplusplus
 }

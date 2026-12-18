@@ -36,6 +36,12 @@ def main():
     backend = "backends/backend-sdl"
     patch(backend, "arc/backend/sdl/jni/SDL.java", [
         ("SDL_EVENT_TEXT_EDIT = 8,", "SDL_EVENT_TEXT_EDIT = 8,\n    SDL_EVENT_FINGER = 9,"),
+        # Links go to the page, which asks the Stellite player to open them (native/wink-sdl.c)
+        ("    public static native boolean SDL_SetHint(String name, String value); /*",
+         "    public static native void openURL(String url); /*\n"
+         "        mindustry_open_url(url);\n"
+         "    */\n\n"
+         "    public static native boolean SDL_SetHint(String name, String value); /*"),
         ("                case SDL_MOUSEMOTION:", """                case SDL_FINGERDOWN:
                 case SDL_FINGERMOTION:
                 case SDL_FINGERUP:
@@ -55,6 +61,14 @@ def main():
          '        SDL_SetHint("SDL_TOUCH_MOUSE_EVENTS", "0");\n'
          '        SDL_SetHint("SDL_MOUSE_TOUCH_EVENTS", "0");\n'
          '        check(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS));'),
+        # A page has no desktop to hand a link to: the watermark and the game's own link buttons open theirs
+        # through the page
+        ("        Threads.daemon(() -> {\n            if(OS.isMac){\n                OS.execSafe(\"open\", url);",
+         "        if(OS.hasProp(\"mindustry.web.native\")){\n"
+         "            SDL.openURL(url);\n"
+         "            return true;\n"
+         "        }\n\n"
+         "        Threads.daemon(() -> {\n            if(OS.isMac){\n                OS.execSafe(\"open\", url);"),
     ])
     patch(backend, "arc/backend/sdl/SdlInput.java", [
         ("    //handle encoded input data", """    private final TouchPointers touch = new TouchPointers();

@@ -17,10 +17,16 @@ import mindustry.game.EventType.ClientLoadEvent;
  *
  * It sits in the main menu's own group, ui.menuGroup, at its bottom right above the menu's corner button, below
  * the menu's dialogs, so it shows
- * on the main menu only: the menu group is hidden in play, and loading is ui.loadfrag over everything. It takes
- * no input
+ * on the main menu only: the menu group is hidden in play, and loading is ui.loadfrag over everything.
+ *
+ * A click or tap on the lockup opens the invite through Core.app.openURI, which tools/patch-arc.py sends to the
+ * page: the page asks the Stellite player to open it, or opens a new tab outside the player. Only the lockup takes
+ * input, so the rest of the menu works as before, and the scene gives a click on it to the lockup alone, never to
+ * the menu under it
  */
 public final class StelliteWatermark{
+    private static final String INVITE = "https://discord.gg/stellite";
+
     private StelliteWatermark(){
     }
 
@@ -32,9 +38,9 @@ public final class StelliteWatermark{
             float width = texture.width / 2f;
             float height = texture.height / 2f;
             Vars.ui.menuGroup.fill(table -> {
-                table.touchable = Touchable.disabled;
+                table.touchable = Touchable.childrenOnly;
                 table.bottom().right();
-                table.image(drawable).size(width, height).padBottom(44f);
+                table.image(drawable).size(width, height).padBottom(44f).get().clicked(() -> Core.app.openURI(INVITE));
                 table.visible(() -> Vars.state.isMenu());
             });
         });

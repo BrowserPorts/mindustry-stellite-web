@@ -2,6 +2,8 @@
 #include <emscripten.h>
 #include <stdatomic.h>
 #include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 #define GLFW_CONTEXT_VERSION_MAJOR 0x00022002
 #define GLFW_CONTEXT_VERSION_MINOR 0x00022003
@@ -105,4 +107,19 @@ SDL_bool mindustry_gl_extension_supported(const char *name) {
 
 void *mindustry_gl_get_proc_address(const char *name) {
     return emscripten_glfw3_get_proc_address(name);
+}
+
+// Arc's openURI on the page: the game thread hands the link to the page's thread, where the pointer event that
+// clicked it was handled, and the page asks the Stellite player to open it (its Redirect modal). Outside the
+// player, such as a copy of the page on its own, it opens in a new tab
+void mindustry_open_url(const char *url) {
+    char *copy = strdup(url);
+    if (!copy) return;
+    MAIN_THREAD_ASYNC_EM_ASM({
+        var url = UTF8ToString($0);
+        _free($0);
+        var game = globalThis.stelliteControls && globalThis.stelliteControls.game;
+        if (game && typeof game.open === "function") game.open(url);
+        else globalThis.open(url, "_blank", "noopener,noreferrer");
+    }, copy);
 }
