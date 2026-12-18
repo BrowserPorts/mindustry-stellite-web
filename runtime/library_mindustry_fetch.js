@@ -8,8 +8,7 @@
 addToLibrary({
   _wasmfs_create_fetch_backend_js__deps: [
     '$wasmFS$backends',
-    '_wasmfs_fetch_get_file_url',
-    '_wasmfs_fetch_get_chunk_size',
+    '_wasmfs_fetch_get_file_path',
   ],
   _wasmfs_create_fetch_backend_js: async function(backend) {
     var DEFAULT_BLOCK = 262144; // 256 KiB
@@ -31,26 +30,26 @@ addToLibrary({
       return 24 * 1024 * 1024;
     }
 
-    var BUDGET_BYTES = computeBudgetBytes();
-    var globalCache = new Map();
-    var cachedBytes = 0;
+    var lru = (typeof globalThis !== 'undefined' && globalThis.__stelliteMindustryFetchLru) || null;
+    if (!lru) {
+      lru = { budget: computeBudgetBytes(), cache: new Map(), bytes: 0 };
+      if (typeof globalThis !== 'undefined') globalThis.__stelliteMindustryFetchLru = lru;
+    }
     var files = new Map();
 
     function normalizeUrl(raw) {
       var cleaned = raw.replace(/([^:])\/{2,}/g, '$1/').replace(/ /g, '%20');
       if (cleaned.indexOf('://') !== -1) return cleaned;
-      return new URL(cleaned, self.location.href).href;
+      return new URL(cleaned, self.location.origin).href;
     }
 
     function getFileEntry(file) {
       var info = files.get(file);
       if (!info) {
-        var rawUrl = UTF8ToString(__wasmfs_fetch_get_file_url(file));
-        var chunkSize = __wasmfs_fetch_get_chunk_size(file) || DEFAULT_BLOCK;
-        if (chunkSize > DEFAULT_BLOCK) chunkSize = DEFAULT_BLOCK;
+        var rawUrl = UTF8ToString(__wasmfs_fetch_get_file_path(file));
         info = {
           url: normalizeUrl(rawUrl),
-          chunkSize: chunkSize,
+          chunkSize: DEFAULT_BLOCK,
           sizePromise: null,
           knownSize: -1,
           wholeFile: null,
@@ -61,23 +60,23 @@ addToLibrary({
     }
 
     function evictToBudget() {
-      while (cachedBytes > BUDGET_BYTES && globalCache.size > 1) {
-        var oldestKey = globalCache.keys().next().value;
-        var oldest = globalCache.get(oldestKey);
-        globalCache.delete(oldestKey);
+      while (lru.bytes > lru.budget && lru.cache.size > 1) {
+        var oldestKey = lru.cache.keys().next().value;
+        var oldest = lru.cache.get(oldestKey);
+        lru.cache.delete(oldestKey);
         if (oldest && oldest.size) {
-          cachedBytes = Math.max(0, cachedBytes - oldest.size);
+          lru.bytes = Math.max(0, lru.bytes - oldest.size);
         }
       }
     }
 
     function dropFileFromCache(file) {
-      var prefix = file + ':';
-      for (var entry of globalCache) {
+      var prefix = backend + ':' + file + ':';
+      for (var entry of lru.cache) {
         if (entry[0].startsWith(prefix)) {
-          globalCache.delete(entry[0]);
+          lru.cache.delete(entry[0]);
           if (entry[1] && entry[1].size) {
-            cachedBytes = Math.max(0, cachedBytes - entry[1].size);
+            lru.bytes = Math.max(0, lru.bytes - entry[1].size);
           }
         }
       }
@@ -143,11 +142,11 @@ addToLibrary({
     }
 
     function getBlock(file, info, index, total) {
-      var key = file + ':' + index;
-      var existing = globalCache.get(key);
+      var key = backend + ':' + file + ':' + index;
+      var existing = lru.cache.get(key);
       if (existing) {
-        globalCache.delete(key);
-        globalCache.set(key, existing);
+        lru.cache.delete(key);
+        lru.cache.set(key, existing);
         return existing.promise;
       }
       var blockSize = info.chunkSize;
@@ -162,13 +161,13 @@ addToLibrary({
         return full.subarray(first, Math.min(full.length, last + 1)).slice();
       });
       slot.promise.catch(function() {
-        if (globalCache.get(key) === slot) {
-          globalCache.delete(key);
-          cachedBytes = Math.max(0, cachedBytes - slot.size);
+        if (lru.cache.get(key) === slot) {
+          lru.cache.delete(key);
+          lru.bytes = Math.max(0, lru.bytes - slot.size);
         }
       });
-      globalCache.set(key, slot);
-      cachedBytes += expected;
+      lru.cache.set(key, slot);
+      lru.bytes += expected;
       evictToBudget();
       return slot.promise;
     }
