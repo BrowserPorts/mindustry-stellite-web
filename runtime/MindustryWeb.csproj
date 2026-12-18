@@ -53,6 +53,7 @@
     <LinkerArg Include='--js-library "$(SdkRoot)/wink-js/03-library_webgpu.js"' />
     <LinkerArg Include='--js-library "$(SdkRoot)/wink-js/04-library_wink.js"' Condition="'$(SuspensionMode)' == 'jspi'" />
     <LinkerArg Include='--js-library "$(BuildRoot)/asyncify/wink.js"' Condition="'$(SuspensionMode)' == 'asyncify'" />
+    <LinkerArg Include='--js-library "$(MSBuildProjectDirectory)/library_mindustry_fetch.js"' />
     <NativeFileReference Include="$(BuildRoot)/jdk-statics.c" />
     <_WasmPInvokeModules Include="/ikvm/bin/libjvm.so;ikvm;host" />
   </ItemGroup>
