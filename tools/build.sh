@@ -16,6 +16,7 @@ done
 java -cp '.build/jnigen/*' tools/GenerateJni.java .build/java .build/Mindustry.jar .build/jni/browser-sdl
 find .build/java java -name '*.java' > .build/browser-sources
 javac --release 17 -cp .build/Mindustry.jar -d .build/classes @.build/browser-sources
+cp -R resources/. .build/classes/
 
 python3 tools/gen-gl.py
 python3 tools/build-native.py

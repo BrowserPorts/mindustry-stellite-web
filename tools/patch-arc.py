@@ -25,6 +25,8 @@ def main():
     patch_file(ROOT / ".build/DesktopLauncher.java", "mindustry/desktop/DesktopLauncher.java", [
         ("        return steam ? SVars.net : new ArcNetProvider();",
          "        return new BrowserNetProvider();"),
+        ("            Version.init();\n",
+         "            Version.init();\n            mindustry.web.StelliteWatermark.install();\n"),
     ])
     patch("arc-core", "arc/util/SharedLibraryLoader.java", [
         ("if(isAndroid)\n", 'if(OS.hasProp("mindustry.web.native"))\n'
