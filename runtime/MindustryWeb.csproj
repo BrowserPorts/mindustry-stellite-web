@@ -11,6 +11,8 @@
     <WasmEnableSIMD>true</WasmEnableSIMD>
     <WasmEnableExceptionHandling>true</WasmEnableExceptionHandling>
     <WasmRunWasmOpt>false</WasmRunWasmOpt>
+    <WasmNativeDebugSymbols>false</WasmNativeDebugSymbols>
+    <WasmNativeStrip>true</WasmNativeStrip>
     <SuspensionMode Condition="'$(SuspensionMode)' == ''">jspi</SuspensionMode>
     <WasmEnableJSPI Condition="'$(SuspensionMode)' == 'jspi'">true</WasmEnableJSPI>
     <WasmEnableJSPI Condition="'$(SuspensionMode)' == 'asyncify'">false</WasmEnableJSPI>
